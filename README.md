@@ -9,11 +9,12 @@ MuJoCo implementation of a 3-DOF serial manipulator (built with ROBOTIS Dynamixe
 
 ## Highlights
 
-- **Exact CAD geometry & inertia**: All 13 SolidWorks parts converted to watertight `.obj` meshes in meters (`meshes/`), with per-link `<inertial>` tensors computed via the parallel axis theorem from exact SolidWorks mass properties (total mass `207.41 g`).
+- **Exact CAD geometry, tight analytic colliders & inertia**: All 13 SolidWorks parts converted to watertight `.obj` meshes in meters (`meshes/`), paired with 70 tight analytic `box`/`cylinder` collision primitives (`0.0 mm` visual protrusion, `c2v` max `5.05 mm`, zero `maxhullvert` mesh decimation, and zero self-collisions across the workspace) and per-link `<inertial>` tensors computed via the parallel axis theorem from SolidWorks mass properties (CAD total mass `207.41 g`).
 - **Upright zero convention (`q = [0, 0, 0]`)**: At zero joint angles, the arm stands vertically along `+Z` with the base plate flush at `z = 0` and the `end_effector` site at `[0, 0, 0.496] m`.
-- **Two actuation modes**:
-  - **Torque-controlled (`model.xml` / `scene.xml`)**: Zero-damping `<motor>` actuators (`±1.5 N·m`) ideal for dynamics analysis, computed-torque control, and system identification (SINDy).
-  - **Dynamixel AX-12A position-controlled (`model_ax12a.xml` / `scene_ax12a.xml`)**: `<position>` servos (`kp=10`, `kv=0.25`, `±1.5 N·m` stall torque) with 254:1 gearbox dynamics (`armature=0.003`, `damping=0.24`, `frictionloss=0.03`), matching the 12 V AX-12A no-load speed (`~59 RPM`).
+- **Three model variants** (all passing the MuJoCo asset audit with `0` errors/warnings):
+  - **Torque-controlled (`model.xml` / `scene.xml`)**: Zero-damping `<motor>` actuators (`±1.5 N·m`, `forcelimited="true"`, `solreflimit="0.005 1"`) with exact Simscape CAD masses (`207.41 g`), ideal for dynamics analysis, computed-torque control, and system identification (SINDy).
+  - **Dynamixel AX-12A position-controlled — Simscape CAD masses (`model_ax12a.xml` / `scene_ax12a.xml`)**: `<position>` servos (`kp=10`, `kv=0.25`, `±1.5 N·m` stall torque) with 254:1 gearbox dynamics (`armature=0.003`, `damping=0.24`, `frictionloss=0.03`, `solreffriction="0.004 1"`), matching the 12 V AX-12A no-load speed (`~59 RPM`) and holding all keyframes via explicit `ctrl` targets.
+  - **Dynamixel AX-12A position-controlled — real hardware masses (`model_ax12a_real.xml` / `scene_ax12a_real.xml`)**: Same AX-12A servos and geometry, recalibrated to physical masses (`306.92 g` total: ROBOTIS e-Manual `54.6 g` per AX-12A, PC-ABS `1.15 g/cm³` FP04/BPF frames, and Aluminum 6061-T6 `2.70 g/cm³` tubes/flanges/base plate; `2.63×` higher bare elbow inertia `M33 = 16.87e-5 kg·m²`) for sim-to-real gain tuning and realistic gravity-load testing.
 - **Verified analytical model**: Symbolic & numerical Denavit–Hartenberg kinematics and Euler–Lagrange dynamics in both Python (`kinematics_dynamics_model.py`) and MATLAB (`matlab/cd1_corrected.m`), cross-checked against MuJoCo (`0.000 mm` FK error, `< 6e-5 N·m` inverse dynamics error).
 - **Modular controller suite, Physics-Informed SINDy & LTV-MPC**: 12 joint-space and Cartesian controllers (`PID`, `PD+G`, `CTC`, `Slotine–Li Adaptive`, `SMC-BL`, `Super-Twisting SMC`, `Sugeno Fuzzy+G` ported from `sugenotype1_serial3.fis`, `Operational Space Control`, `Cartesian Impedance`, `LTV-MPC`, `SINDy+CTC`, and `SINDy-MPC`) benchmarked on nominal, mild (`+5 g` payload, `+10%` mass mismatch, 10% AX-12A gearbox), and perturbed (`+100 g` payload, `+25%` mass mismatch, AX-12A gearbox friction, torque impulse) plants, with both MPCs run with and without the disturbance observer.
 
@@ -30,8 +31,11 @@ pip install -r requirements.txt
 
 ### 2. Launch the Interactive 3D Viewer (with Live Joint Angle Sliders)
 ```bash
-# AX-12A position-controlled robot: open right sidebar (Shift+Tab) -> Control
+# AX-12A position-controlled robot (Simscape CAD masses): open right sidebar (Shift+Tab) -> Control
 python -m mujoco.viewer --mjcf=scene_ax12a.xml
+
+# AX-12A position-controlled robot (real ROBOTIS + Aluminum 6061 masses, 306.92 g)
+python -m mujoco.viewer --mjcf=scene_ax12a_real.xml
 ```
 Or launch the torque-controlled model (press `Space` to pause, then drag sliders in **Joint**):
 ```bash
@@ -46,7 +50,7 @@ python move_to_position.py --home 0 0 0 --target 1.0 -0.6 0.8 --duration 2.5
 # Joint-space move (degrees)
 python move_to_position.py --deg --home 0 0 0 --target 60 -35 45 --duration 2.5
 
-# Cartesian end-effector target [x, y, z] in meters (automatic MuJoCo Jacobian IK)
+# Cartesian end-effector target [x, y, z] in meters (collision-free multi-branch MuJoCo Jacobian IK)
 python move_to_position.py --home 0 0 0 --xyz 0.20 0.15 0.30 --duration 2.5
 ```
 
@@ -138,6 +142,9 @@ Three plants are compared on the same joint trajectory:
 | Analytical Jacobian $J_v$ vs. MuJoCo (100 random poses) | Max error `0.000000 m/rad` |
 | Analytical Euler–Lagrange vs. MuJoCo `mj_inverse` (100 random states) | Max error `5.80e-5 N·m` |
 | AX-12A large-slew terminal speed (`scene_ax12a.xml`) | `58.5 RPM` (spec: `~59 RPM`) |
+| MuJoCo asset audit (`model.xml`, `model_ax12a.xml`, `model_ax12a_real.xml`) | `PASS` (`0` static errors/warnings, `0.0 mm` visual protrusion, `0` self-collisions) |
+| AX-12A keyframe hold (`upright`, `elbow_90`, `cad_assembly`, 1 s) | Max drift `0.01°` (`model_ax12a.xml`) / `0.03°` (`model_ax12a_real.xml`) |
+| Real-mass variant (`model_ax12a_real.xml`, ROBOTIS + Al 6061-T6) | `306.92 g` total (`base 150.4 / link1 10.6 / link2 125.9 / link3 20.0 g`) |
 
 <p align="center">
   <img src="renders/matlab_vs_mujoco_kinematics.png" alt="Kinematics Comparison" width="48%"/>
@@ -152,8 +159,10 @@ Three plants are compared on the same joint trajectory:
 .
 ├── model.xml                     # Pure reusable MuJoCo robot asset (torque motors)
 ├── scene.xml                     # Scene wrapper (floor, lighting, gravity) for model.xml
-├── model_ax12a.xml               # Pure robot asset with AX-12A position servos & gearbox physics
+├── model_ax12a.xml               # Pure robot asset with AX-12A position servos & gearbox physics (CAD masses)
 ├── scene_ax12a.xml               # Scene wrapper for model_ax12a.xml (live angle sliders)
+├── model_ax12a_real.xml          # AX-12A position-controlled variant with real ROBOTIS + Al-6061 masses (306.92 g)
+├── scene_ax12a_real.xml          # Scene wrapper for model_ax12a_real.xml
 ├── meshes/                       # 13 watertight .obj CAD meshes in meters
 ├── simscape/                     # Source Simscape Multibody XML & DataFile used by build_model.py
 │   ├── Ensamble_SWML.xml
@@ -177,7 +186,7 @@ Three plants are compared on the same joint trajectory:
 ├── build_model.py                # Reproducible MJCF generator from simscape/ files
 ├── validate_simscape.py          # Physics verification & pose renderer
 ├── run_demo.py                   # Interactive viewer, computed-torque PD, replay & dynamics demos
-├── move_to_position.py           # Point-to-point minimum-jerk mover (joint vector or XYZ IK)
+├── move_to_position.py           # Point-to-point minimum-jerk mover (joint vector or collision-free XYZ IK)
 ├── kinematics_dynamics_model.py  # Clean SymPy + NumPy analytical model + MuJoCo cross-check
 ├── compare_matlab_model.py       # Side-by-side MuJoCo vs. MATLAB comparison & .mat exporter
 ├── KINEMATICS_DYNAMICS.md        # Full mathematical derivation & frame alignment guide

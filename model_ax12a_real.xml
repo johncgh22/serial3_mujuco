@@ -1,0 +1,197 @@
+<mujoco model="serial_3dof_robot_ax12a_real">
+  <!-- Real-mass hardware variant: ROBOTIS AX-12A = 54.6 g (e-Manual), FP04/BPF = PC-ABS (1.15 g/cm^3), tubes/base = Al 6061-T6 (2.70 g/cm^3) -->
+  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
+
+  <default>
+    <default class="serial_3dof_robot_ax12a_real">
+      <joint type="hinge" axis="0 0 1" damping="0.24" armature="0.003" frictionloss="0.03" solreflimit="0.005 1" solreffriction="0.004 1"/>
+      <default class="visual">
+        <geom group="2" type="mesh" contype="0" conaffinity="0" density="0" mass="0"/>
+      </default>
+      <default class="collision">
+        <geom group="3" contype="1" conaffinity="1" condim="4" friction="0.8 0.02 0.005" solref="0.005 1" solimp="0.95 0.99 0.001" rgba="0.20 0.75 0.35 0.45"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="dynamixel_body" rgba="0.20 0.21 0.23 1" metallic="0.0" roughness="0.55"/>
+    <material name="dynamixel_horn" rgba="0.72 0.74 0.76 1" metallic="0.25" roughness="0.45"/>
+    <material name="bracket_metal" rgba="0.72 0.76 0.86 1" metallic="0.35" roughness="0.38"/>
+    <material name="aluminum_tube" rgba="0.62 0.66 0.74 1" metallic="0.55" roughness="0.32"/>
+    <material name="base_plate" rgba="0.68 0.72 0.82 1" metallic="0.40" roughness="0.40"/>
+    <mesh name="ax_12a_01_vis" file="ax_12a_01.obj"/>
+    <mesh name="ax_12a_02_vis" file="ax_12a_02.obj"/>
+    <mesh name="ax_12a_03_vis" file="ax_12a_03.obj"/>
+    <mesh name="ax_12a_04_vis" file="ax_12a_04.obj"/>
+    <mesh name="base1_vis" file="base1.obj"/>
+    <mesh name="basetubo_vis" file="basetubo.obj"/>
+    <mesh name="bpf_bu_vis" file="bpf_bu.obj"/>
+    <mesh name="bpf_wa_vis" file="bpf_wa.obj"/>
+    <mesh name="fp04_f2_vis" file="fp04_f2.obj"/>
+    <mesh name="fp04_f3_vis" file="fp04_f3.obj"/>
+    <mesh name="fp04_f53_vis" file="fp04_f53.obj"/>
+    <mesh name="fp04_f9_vis" file="fp04_f9.obj"/>
+    <mesh name="tubo15cm_vis" file="tubo15cm.obj"/>
+  </asset>
+
+  <worldbody>
+    <body name="serial_3dof_robot_ax12a_real" childclass="serial_3dof_robot_ax12a_real">
+      <inertial pos="-0.02647776 4.3119103e-07 0.017619481" quat="6.1870598e-05 0.31958333 -2.0346876e-05 -0.94755817" mass="0.1504129485" diaginertia="7.945188858e-05 9.117143044e-05 0.0001242255071"/>
+      <geom name="serial_3dof_robot_base1_1_vis" class="visual" mesh="base1_vis" material="base_plate" pos="-0.036 0 0" quat="0.70710678 0.70710678 0 0"/>
+      <geom name="serial_3dof_robot_base1_1_col" class="collision" type="box" size="0.02925 0.0025 0.0427" pos="-0.036 0 0.0025" quat="0.70710678 0.70710678 0 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f53_2_vis" class="visual" mesh="fp04_f53_vis" material="bracket_metal" pos="-0.02275 -0.0315 0.0132" quat="0.5 0.5 0.5 0.5"/>
+      <geom name="serial_3dof_robot_fp04_f53_2_col" class="collision" type="box" size="0.0112 0.0041 0.016" pos="-0.02275 -0.0315 0.0091" quat="0.5 0.5 0.5 0.5" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_04_1_vis" class="visual" mesh="ax_12a_04_vis" material="dynamixel_horn" pos="0 0 0.04845" quat="0 0.76914889 -0.63906963 0"/>
+      <geom name="serial_3dof_robot_ax_12a_04_1_col" class="collision" type="cylinder" size="0.011 0.00225" pos="0 0 0.0507" quat="0 0.76914889 -0.63906963 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_2_vis" class="visual" mesh="fp04_f9_vis" material="bracket_metal" pos="-0.02275 -0.019 0.0132" quat="0 0.70710678 0.70710678 0"/>
+      <geom name="serial_3dof_robot_fp04_f9_2_vert_col" class="collision" type="box" size="0.0021 0.012 0.015" pos="-0.02275 -0.0211 0.0282" quat="0 0.70710678 0.70710678 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_2_horiz_col" class="collision" type="box" size="0.01025 0.012 0.0021" pos="-0.02275 -0.03275 0.0153" quat="0 0.70710678 0.70710678 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_2_gusset_col" class="collision" type="box" size="0.0065 0.012 0.0034" pos="-0.02275 -0.02523 0.01943" quat="0.27059805 -0.65328148 -0.65328148 -0.27059805" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f3_2_vis" class="visual" mesh="fp04_f3_vis" material="bracket_metal" pos="-0.02275 -0.019 0.0322" quat="1 0 0 0"/>
+      <geom name="serial_3dof_robot_fp04_f3_2_col" class="collision" type="box" size="0.0125 0.0045 0.019" pos="-0.02275 -0.0145 0.0322" quat="1 0 0 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_01_1_vis" class="visual" mesh="ax_12a_01_vis" material="dynamixel_body" pos="0 0 0.0322" quat="0 0 0 1"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_01_1_col" class="collision" type="box" size="0.02425 0.013 0.011" pos="-0.01275 0 0.0322" quat="0 0 0 1" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_02_1_vis" class="visual" mesh="ax_12a_02_vis" material="dynamixel_body" pos="0 0 0.0457" quat="0 0 0 1"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_02_1_rear_col" class="collision" type="box" size="0.0195 0.016 0.002625" pos="-0.019 0 0.045825" quat="0 0 0 1" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_02_1_front_col" class="collision" type="box" size="0.006 0.013 0.002625" pos="0.0055 0 0.045825" quat="0 0 0 1" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_02_1_boss_col" class="collision" type="box" size="0.011875 0.01 0.00175" pos="-0.020625 0 0.04945" quat="0 0 0 1" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_03_1_vis" class="visual" mesh="ax_12a_03_vis" material="dynamixel_body" pos="0 0 0.0187" quat="0 0 -1 0"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_03_1_rear_col" class="collision" type="box" size="0.0195 0.016 0.002625" pos="-0.019 0 0.018575" quat="0 0 -1 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_03_1_front_col" class="collision" type="box" size="0.006 0.013 0.002625" pos="0.0055 0 0.018575" quat="0 0 -1 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_ax_12a_mov_1_ax_12a_03_1_boss_col" class="collision" type="box" size="0.01895 0.01 0.00175" pos="-0.01355 0 0.01495" quat="0 0 -1 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f53_3_vis" class="visual" mesh="fp04_f53_vis" material="bracket_metal" pos="-0.02275 0.0315 0.0132" quat="0.5 0.5 -0.5 -0.5"/>
+      <geom name="serial_3dof_robot_fp04_f53_3_col" class="collision" type="box" size="0.0112 0.0041 0.016" pos="-0.02275 0.0315 0.0091" quat="0.5 0.5 -0.5 -0.5" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_3_vis" class="visual" mesh="fp04_f9_vis" material="bracket_metal" pos="-0.02275 0.019 0.0132" quat="0 0.70710678 -0.70710678 0"/>
+      <geom name="serial_3dof_robot_fp04_f9_3_vert_col" class="collision" type="box" size="0.0021 0.012 0.015" pos="-0.02275 0.0211 0.0282" quat="0 0.70710678 -0.70710678 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_3_horiz_col" class="collision" type="box" size="0.01025 0.012 0.0021" pos="-0.02275 0.03275 0.0153" quat="0 0.70710678 -0.70710678 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_3_gusset_col" class="collision" type="box" size="0.0065 0.012 0.0034" pos="-0.02275 0.02523 0.01943" quat="0.27059805 0.65328148 -0.65328148 0.27059805" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f3_3_vis" class="visual" mesh="fp04_f3_vis" material="bracket_metal" pos="-0.02275 0.019 0.0322" quat="0 0 0 1"/>
+      <geom name="serial_3dof_robot_fp04_f3_3_col" class="collision" type="box" size="0.0125 0.0045 0.019" pos="-0.02275 0.0145 0.0322" quat="0 0 0 1" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_1_vis" class="visual" mesh="fp04_f9_vis" material="bracket_metal" pos="-0.0415 0 0.0132" quat="0 1 0 0"/>
+      <geom name="serial_3dof_robot_fp04_f9_1_vert_col" class="collision" type="box" size="0.0021 0.012 0.015" pos="-0.0436 0 0.0282" quat="0 1 0 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_1_horiz_col" class="collision" type="box" size="0.01025 0.012 0.0021" pos="-0.05525 0 0.0153" quat="0 1 0 0" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f9_1_gusset_col" class="collision" type="box" size="0.0065 0.012 0.0034" pos="-0.04773 0 0.01943" quat="0 0.92387953 0 0.38268343" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f3_1_vis" class="visual" mesh="fp04_f3_vis" material="bracket_metal" pos="-0.0415 0 0.0322" quat="0.70710678 0 0 -0.70710678"/>
+      <geom name="serial_3dof_robot_fp04_f3_1_col" class="collision" type="box" size="0.0125 0.0045 0.019" pos="-0.037 0 0.0322" quat="0.70710678 0 0 -0.70710678" rgba="0.20 0.75 0.35 0.45"/>
+      <geom name="serial_3dof_robot_fp04_f53_1_vis" class="visual" mesh="fp04_f53_vis" material="bracket_metal" pos="-0.054 0 0.0132" quat="0.70710678 0.70710678 0 0"/>
+      <geom name="serial_3dof_robot_fp04_f53_1_col" class="collision" type="box" size="0.0112 0.0041 0.016" pos="-0.054 0 0.0091" quat="0.70710678 0.70710678 0 0" rgba="0.20 0.75 0.35 0.45"/>
+
+      <body name="link1" pos="0 0 0.04845" quat="0.70710678 0 0 -0.70710678">
+        <joint name="joint1" axis="0 0 1" range="-2.6179939 2.6179939"/>
+        <inertial pos="0.0023458188 -1.800479e-06 0.01861684" quat="0.70570946 0.7054963 -0.046091179 0.046094754" mass="0.01064112584" diaginertia="1.897258883e-06 4.196928719e-06 4.975102686e-06"/>
+        <geom name="link1_ax_12a_04_1_vis" class="visual" mesh="ax_12a_04_vis" material="dynamixel_horn" pos="0.021 0 0.0305" quat="0.5 0.5 0.5 0.5"/>
+        <geom name="link1_ax_12a_04_1_col" class="collision" type="cylinder" size="0.011 0.00225" pos="0.01875 0 0.0305" quat="0.5 0.5 0.5 0.5" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_bpf_bu_1_vis" class="visual" mesh="bpf_bu_vis" material="bracket_metal" pos="-0.0184 0 0.0305" quat="0 -0.70710678 0.70710678 0"/>
+        <geom name="link1_bpf_bu_1_col" class="collision" type="cylinder" size="0.005 0.00355" pos="-0.02195 0 0.0305" quat="0.5 -0.5 0.5 -0.5" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_bpf_wa_1_vis" class="visual" mesh="bpf_wa_vis" material="bracket_metal" pos="-0.0191 0 0.0305" quat="0 -0.70710678 0.70710678 0"/>
+        <geom name="link1_bpf_wa_1_col" class="collision" type="cylinder" size="0.006 0.00095" pos="-0.02005 0 0.0305" quat="0.5 -0.5 0.5 -0.5" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_fp04_f2_1_vis" class="visual" mesh="fp04_f2_vis" material="bracket_metal" pos="0 0 0.0305" quat="0 -1 0 0"/>
+        <geom name="link1_fp04_f2_1_top_col" class="collision" type="box" size="0.0244 0.0125 0.00375" pos="0 0 0.00825" quat="0 -1 0 0" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_fp04_f2_1_arm_l_col" class="collision" type="box" size="0.0023 0.0125 0.00975" pos="-0.0221 0 0.02075" quat="0 -1 0 0" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_fp04_f2_1_arm_r_col" class="collision" type="box" size="0.0023 0.0125 0.00975" pos="0.0221 0 0.02075" quat="0 -1 0 0" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_fp04_f2_1_fil_l_col" class="collision" type="box" size="0.00175 0.0125 0.002" pos="-0.01875 0 0.013" quat="0 -1 0 0" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_fp04_f2_1_fil_r_col" class="collision" type="box" size="0.00175 0.0125 0.002" pos="0.01875 0 0.013" quat="0 -1 0 0" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_fp04_f2_1_tip_l_col" class="collision" type="cylinder" size="0.0115 0.0022" pos="-0.0222 0 0.0305" quat="0 -0.70710678 0 -0.70710678" rgba="0.25 0.55 0.90 0.45"/>
+        <geom name="link1_fp04_f2_1_tip_r_col" class="collision" type="cylinder" size="0.0115 0.0022" pos="0.0222 0 0.0305" quat="0 -0.70710678 0 -0.70710678" rgba="0.25 0.55 0.90 0.45"/>
+
+        <body name="link2" pos="0.021 0 0.0305" quat="0.70710678 0 -0.70710678 0">
+          <joint name="joint2" axis="0 0 1" range="-1.5707963 1.5707963"/>
+          <inertial pos="0.12021899 5.6684363e-07 0.020139633" quat="0.70710933 0.70710267 0.0010531326 -0.0010532302" mass="0.1258987755" diaginertia="1.806884028e-05 0.001317758581 0.001322320646"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_01_1_vis" class="visual" mesh="ax_12a_01_vis" material="dynamixel_body" pos="0 0 0.02075" quat="0 1 0 0"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_01_1_col" class="collision" type="box" size="0.02425 0.013 0.011" pos="0.01275 0 0.02075" quat="0 1 0 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_02_1_vis" class="visual" mesh="ax_12a_02_vis" material="dynamixel_body" pos="0 0 0.00725" quat="0 1 0 0"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_02_1_rear_col" class="collision" type="box" size="0.0195 0.016 0.002625" pos="0.019 0 0.007125" quat="0 1 0 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_02_1_front_col" class="collision" type="box" size="0.006 0.013 0.002625" pos="-0.0055 0 0.007125" quat="0 1 0 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_02_1_boss_col" class="collision" type="box" size="0.011875 0.01 0.00175" pos="0.020625 0 0.0035" quat="0 1 0 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_03_1_vis" class="visual" mesh="ax_12a_03_vis" material="dynamixel_body" pos="0 0 0.03425" quat="1 0 0 0"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_03_1_rear_col" class="collision" type="box" size="0.0195 0.016 0.002625" pos="0.019 0 0.034375" quat="1 0 0 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_03_1_front_col" class="collision" type="box" size="0.006 0.013 0.002625" pos="-0.0055 0 0.034375" quat="1 0 0 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_1_ax_12a_03_1_boss_col" class="collision" type="box" size="0.01895 0.01 0.00175" pos="0.01355 0 0.038" quat="1 0 0 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_fp04_f3_1_vis" class="visual" mesh="fp04_f3_vis" material="bracket_metal" pos="0.0415 0 0.02075" quat="0 0.70710678 -0.70710678 0"/>
+          <geom name="link2_fp04_f3_1_col" class="collision" type="box" size="0.0125 0.0045 0.019" pos="0.037 0 0.02075" quat="0 0.70710678 -0.70710678 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_01_1_vis" class="visual" mesh="ax_12a_01_vis" material="dynamixel_body" pos="0.237 0 0.02075" quat="0 0 -1 0"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_01_1_col" class="collision" type="box" size="0.02425 0.013 0.011" pos="0.22425 0 0.02075" quat="0 0 -1 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_02_1_vis" class="visual" mesh="ax_12a_02_vis" material="dynamixel_body" pos="0.237 0 0.00725" quat="0 0 -1 0"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_02_1_rear_col" class="collision" type="box" size="0.0195 0.016 0.002625" pos="0.218 0 0.007125" quat="0 0 -1 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_02_1_front_col" class="collision" type="box" size="0.006 0.013 0.002625" pos="0.2425 0 0.007125" quat="0 0 -1 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_02_1_boss_col" class="collision" type="box" size="0.011875 0.01 0.00175" pos="0.216375 0 0.0035" quat="0 0 -1 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_03_1_vis" class="visual" mesh="ax_12a_03_vis" material="dynamixel_body" pos="0.237 0 0.03425" quat="0 0 0 -1"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_03_1_rear_col" class="collision" type="box" size="0.0195 0.016 0.002625" pos="0.218 0 0.034375" quat="0 0 0 -1" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_03_1_front_col" class="collision" type="box" size="0.006 0.013 0.002625" pos="0.2425 0 0.034375" quat="0 0 0 -1" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_mov_2_ax_12a_03_1_boss_col" class="collision" type="box" size="0.01895 0.01 0.00175" pos="0.22345 0 0.038" quat="0 0 0 -1" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ax_12a_04_1_vis" class="visual" mesh="ax_12a_04_vis" material="dynamixel_horn" pos="0.237 0 0" quat="0 0.99738942 -0.07221045 0"/>
+          <geom name="link2_ax_12a_04_1_col" class="collision" type="cylinder" size="0.011 0.00225" pos="0.237 0 0.00225" quat="0 0.99738942 -0.07221045 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ensamblajetubo15_1_tubo15cm_1_vis" class="visual" mesh="tubo15cm_vis" material="aluminum_tube" pos="0.0435 0 0.02075" quat="0.5 -0.5 -0.5 -0.5"/>
+          <geom name="link2_ensamblajetubo15_1_tubo15cm_1_col" class="collision" type="cylinder" size="0.0052 0.075" pos="0.1185 0 0.02075" quat="0.70710678 0 -0.70710678 0" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ensamblajetubo15_1_basetubo_1_vis" class="visual" mesh="basetubo_vis" material="bracket_metal" pos="0.0415 0 0.02075" quat="0 0.70710678 0.70710678 0"/>
+          <geom name="link2_ensamblajetubo15_1_basetubo_1_flange_col" class="collision" type="cylinder" size="0.0115 0.00125" pos="0.04275 0 0.02075" quat="0.5 -0.5 -0.5 0.5" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ensamblajetubo15_1_basetubo_1_boss_col" class="collision" type="cylinder" size="0.005 0.005" pos="0.0485 0 0.02075" quat="0.5 -0.5 -0.5 0.5" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ensamblajetubo15_1_basetubo_2_vis" class="visual" mesh="basetubo_vis" material="bracket_metal" pos="0.1955 0 0.02075" quat="0 -0.70710678 0.70710678 0"/>
+          <geom name="link2_ensamblajetubo15_1_basetubo_2_flange_col" class="collision" type="cylinder" size="0.0115 0.00125" pos="0.19425 0 0.02075" quat="0.5 -0.5 0.5 -0.5" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_ensamblajetubo15_1_basetubo_2_boss_col" class="collision" type="cylinder" size="0.005 0.005" pos="0.1885 0 0.02075" quat="0.5 -0.5 0.5 -0.5" rgba="0.95 0.55 0.15 0.45"/>
+          <geom name="link2_fp04_f3_2_vis" class="visual" mesh="fp04_f3_vis" material="bracket_metal" pos="0.1955 0 0.02075" quat="0.70710678 0 0 -0.70710678"/>
+          <geom name="link2_fp04_f3_2_col" class="collision" type="box" size="0.0125 0.0045 0.019" pos="0.2 0 0.02075" quat="0.70710678 0 0 -0.70710678" rgba="0.95 0.55 0.15 0.45"/>
+
+          <body name="link3" pos="0.237 0 0" quat="0.70710678 0 0 0.70710678">
+            <joint name="joint3" axis="0 0 1" range="-2.0943951 2.0943951"/>
+            <inertial pos="3.8556224e-06 -0.063858232 0.021464833" quat="0.49822073 0.50178172 -0.49821699 -0.50176791" mass="0.01996525599" diaginertia="3.93647204e-06 8.726925267e-05 8.977362283e-05"/>
+            <geom name="link3_ensamblajetubo15_1_tubo15cm_1_vis" class="visual" mesh="tubo15cm_vis" material="aluminum_tube" pos="0 -0.028 0.021" quat="0 -0.70710678 0 0.70710678"/>
+            <geom name="link3_ensamblajetubo15_1_tubo15cm_1_col" class="collision" type="cylinder" size="0.0052 0.075" pos="0 -0.103 0.021" quat="0.5 -0.5 0.5 0.5" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_ensamblajetubo15_1_basetubo_1_vis" class="visual" mesh="basetubo_vis" material="bracket_metal" pos="0 -0.026 0.021" quat="0 0 0 1"/>
+            <geom name="link3_ensamblajetubo15_1_basetubo_1_flange_col" class="collision" type="cylinder" size="0.0115 0.00125" pos="0 -0.02725 0.021" quat="0 0 0.70710678 0.70710678" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_ensamblajetubo15_1_basetubo_1_boss_col" class="collision" type="cylinder" size="0.005 0.005" pos="0 -0.033 0.021" quat="0 0 0.70710678 0.70710678" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_ensamblajetubo15_1_basetubo_2_vis" class="visual" mesh="basetubo_vis" material="bracket_metal" pos="0 -0.18 0.021" quat="1 0 0 0"/>
+            <geom name="link3_ensamblajetubo15_1_basetubo_2_flange_col" class="collision" type="cylinder" size="0.0115 0.00125" pos="0 -0.17875 0.021" quat="0.70710678 0.70710678 0 0" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_ensamblajetubo15_1_basetubo_2_boss_col" class="collision" type="cylinder" size="0.005 0.005" pos="0 -0.173 0.021" quat="0.70710678 0.70710678 0 0" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_bpf_bu_1_vis" class="visual" mesh="bpf_bu_vis" material="bracket_metal" pos="0 0 0.0394" quat="0.70710678 0.70710678 0 0"/>
+            <geom name="link3_bpf_bu_1_col" class="collision" type="cylinder" size="0.005 0.00355" pos="0 0 0.04295" quat="0 1 0 0" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_bpf_wa_1_vis" class="visual" mesh="bpf_wa_vis" material="bracket_metal" pos="0 0 0.0401" quat="0.70710678 0.70710678 0 0"/>
+            <geom name="link3_bpf_wa_1_col" class="collision" type="cylinder" size="0.006 0.00095" pos="0 0 0.04105" quat="0 1 0 0" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_fp04_f2_1_vis" class="visual" mesh="fp04_f2_vis" material="bracket_metal" pos="0 0 0.021" quat="0.5 0.5 0.5 -0.5"/>
+            <geom name="link3_fp04_f2_1_top_col" class="collision" type="box" size="0.0244 0.0125 0.00375" pos="0 -0.02225 0.021" quat="0.5 0.5 0.5 -0.5" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_fp04_f2_1_arm_l_col" class="collision" type="box" size="0.0023 0.0125 0.00975" pos="0 -0.00975 0.0431" quat="0.5 0.5 0.5 -0.5" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_fp04_f2_1_arm_r_col" class="collision" type="box" size="0.0023 0.0125 0.00975" pos="0 -0.00975 -0.0011" quat="0.5 0.5 0.5 -0.5" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_fp04_f2_1_fil_l_col" class="collision" type="box" size="0.00175 0.0125 0.002" pos="0 -0.0175 0.03975" quat="0.5 0.5 0.5 -0.5" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_fp04_f2_1_fil_r_col" class="collision" type="box" size="0.00175 0.0125 0.002" pos="0 -0.0175 0.00225" quat="0.5 0.5 0.5 -0.5" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_fp04_f2_1_tip_l_col" class="collision" type="cylinder" size="0.0115 0.0022" pos="0 0 0.0432" quat="0 -0.70710678 -0.70710678 0" rgba="0.85 0.25 0.65 0.45"/>
+            <geom name="link3_fp04_f2_1_tip_r_col" class="collision" type="cylinder" size="0.0115 0.0022" pos="0 0 -0.0012" quat="0 -0.70710678 -0.70710678 0" rgba="0.85 0.25 0.65 0.45"/>
+            <site name="end_effector" group="4" type="sphere" size="0.008" pos="0 -0.18 0.021" quat="1 0 0 0" rgba="0.95 0.25 0.25 0.50"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude name="base_link1_exclude" body1="serial_3dof_robot_ax12a_real" body2="link1"/>
+    <exclude name="link1_link2_exclude" body1="link1" body2="link2"/>
+    <exclude name="link2_link3_exclude" body1="link2" body2="link3"/>
+  </contact>
+
+  <actuator>
+    <!-- Dynamixel AX-12A Joint Mode position servos (12V: 1.5 N*m stall, ~59 RPM max) -->
+    <position name="pos_joint1" joint="joint1" kp="10" kv="0.25" ctrllimited="true" ctrlrange="-2.6179939 2.6179939" forcelimited="true" forcerange="-1.5 1.5"/>
+    <position name="pos_joint2" joint="joint2" kp="10" kv="0.25" ctrllimited="true" ctrlrange="-1.5707963 1.5707963" forcelimited="true" forcerange="-1.5 1.5"/>
+    <position name="pos_joint3" joint="joint3" kp="10" kv="0.25" ctrllimited="true" ctrlrange="-2.0943951 2.0943951" forcelimited="true" forcerange="-1.5 1.5"/>
+  </actuator>
+
+  <sensor>
+    <jointpos name="q1" joint="joint1"/>
+    <jointpos name="q2" joint="joint2"/>
+    <jointpos name="q3" joint="joint3"/>
+    <jointvel name="qd1" joint="joint1"/>
+    <jointvel name="qd2" joint="joint2"/>
+    <jointvel name="qd3" joint="joint3"/>
+    <actuatorfrc name="tau1" actuator="pos_joint1"/>
+    <actuatorfrc name="tau2" actuator="pos_joint2"/>
+    <actuatorfrc name="tau3" actuator="pos_joint3"/>
+    <framepos name="ee_pos" objtype="site" objname="end_effector"/>
+  </sensor>
+
+  <keyframe>
+    <key name="upright" qpos="0 0 0" ctrl="0 0 0"/>
+    <key name="elbow_90" qpos="0 0 -1.5707963268" ctrl="0 0 -1.5707963268"/>
+    <key name="cad_assembly" qpos="0.01211714 0.00780357 1.08561127" ctrl="0.01211714 0.00780357 1.08561127"/>
+  </keyframe>
+</mujoco>

@@ -7,10 +7,12 @@ Reads:
   - ./meshes/*.obj (converted from SolidWorks .STEP parts in meters)
 
 Writes:
-  - ./model.xml        (pure torque-controlled MuJoCo robot asset, +Z up, base flush at z=0)
-  - ./scene.xml        (scene wrapper for model.xml)
-  - ./model_ax12a.xml  (Dynamixel AX-12A position-controlled robot asset)
-  - ./scene_ax12a.xml  (scene wrapper for model_ax12a.xml)
+  - ./model.xml            (pure torque-controlled MuJoCo robot asset, +Z up, base flush at z=0)
+  - ./scene.xml            (scene wrapper for model.xml)
+  - ./model_ax12a.xml      (Dynamixel AX-12A position-controlled robot asset, Simscape CAD masses)
+  - ./scene_ax12a.xml      (scene wrapper for model_ax12a.xml)
+  - ./model_ax12a_real.xml (Dynamixel AX-12A position-controlled asset, ROBOTIS + Al-6061 real masses)
+  - ./scene_ax12a_real.xml (scene wrapper for model_ax12a_real.xml)
 """
 
 from __future__ import annotations
@@ -200,6 +202,123 @@ def sanitize_name(s: str) -> str:
     return re.sub(r"[^a-z0-9_]+", "_", s.lower()).strip("_")
 
 
+def _box_bounds(
+    suffix: str, xmin: float, xmax: float, ymin: float, ymax: float, zmin: float, zmax: float
+) -> tuple[str, str, np.ndarray, np.ndarray, np.ndarray]:
+    """Create a box collision primitive from part-local millimeter bounds."""
+    pos = np.array([(xmin + xmax) / 2.0, (ymin + ymax) / 2.0, (zmin + zmax) / 2.0], dtype=np.float64) * 1e-3
+    size = np.array([(xmax - xmin) / 2.0, (ymax - ymin) / 2.0, (zmax - zmin) / 2.0], dtype=np.float64) * 1e-3
+    return (suffix, "box", pos, np.eye(3, dtype=np.float64), size)
+
+
+def _cyl_x(
+    suffix: str, r: float, xmin: float, xmax: float, y: float = 0.0, z: float = 0.0
+) -> tuple[str, str, np.ndarray, np.ndarray, np.ndarray]:
+    """Create a cylinder collision primitive aligned along part-local X (mm)."""
+    pos = np.array([(xmin + xmax) / 2.0, y, z], dtype=np.float64) * 1e-3
+    R = Rotation.from_euler("y", np.pi / 2.0).as_matrix()
+    size = np.array([r, (xmax - xmin) / 2.0], dtype=np.float64) * 1e-3
+    return (suffix, "cylinder", pos, R, size)
+
+
+def _cyl_y(
+    suffix: str, r: float, ymin: float, ymax: float, x: float = 0.0, z: float = 0.0
+) -> tuple[str, str, np.ndarray, np.ndarray, np.ndarray]:
+    """Create a cylinder collision primitive aligned along part-local Y (mm)."""
+    pos = np.array([x, (ymin + ymax) / 2.0, z], dtype=np.float64) * 1e-3
+    R = Rotation.from_euler("x", np.pi / 2.0).as_matrix()
+    size = np.array([r, (ymax - ymin) / 2.0], dtype=np.float64) * 1e-3
+    return (suffix, "cylinder", pos, R, size)
+
+
+def _cyl_z(
+    suffix: str, r: float, zmin: float, zmax: float, x: float = 0.0, y: float = 0.0
+) -> tuple[str, str, np.ndarray, np.ndarray, np.ndarray]:
+    """Create a cylinder collision primitive aligned along part-local Z (mm)."""
+    pos = np.array([x, y, (zmin + zmax) / 2.0], dtype=np.float64) * 1e-3
+    size = np.array([r, (zmax - zmin) / 2.0], dtype=np.float64) * 1e-3
+    return (suffix, "cylinder", pos, np.eye(3, dtype=np.float64), size)
+
+
+# Tight analytic collision primitives per CAD part (local frame, mm).
+# Eliminates concave U/L-bracket convex-hull bridging and maxhullvert="64" truncation
+# while keeping exact SolidWorks <inertial> tensors untouched.
+_FP04_F9_GUSSET_R = Rotation.from_euler("y", np.pi / 4.0).as_matrix()
+PART_COLLISION_PRIMITIVES: dict[str, list[tuple[str, str, np.ndarray, np.ndarray, np.ndarray]]] = {
+    "base1": [_box_bounds("", -29.25, 29.25, 0.0, 5.0, -42.7, 42.7)],
+    "tubo15cm": [_cyl_y("", 5.2, 0.0, 150.0)],
+    "ax_12a_04": [_cyl_z("", 11.0, -4.5, 0.0)],
+    "bpf_bu": [_cyl_y("", 5.0, 0.0, 7.1)],
+    "bpf_wa": [_cyl_y("", 6.0, 0.0, 1.9)],
+    "basetubo": [
+        _cyl_y("flange", 11.5, 0.0, 2.5),
+        _cyl_y("boss", 5.0, 2.0, 12.0),
+    ],
+    "ax_12a_01": [_box_bounds("", -11.5, 37.0, -13.0, 13.0, -11.0, 11.0)],
+    "ax_12a_02": [
+        _box_bounds("rear", -0.5, 38.5, -16.0, 16.0, -2.5, 2.75),
+        _box_bounds("front", -11.5, 0.5, -13.0, 13.0, -2.5, 2.75),
+        _box_bounds("boss", 8.75, 32.5, -10.0, 10.0, 2.0, 5.5),
+    ],
+    "ax_12a_03": [
+        _box_bounds("rear", -0.5, 38.5, -16.0, 16.0, -2.5, 2.75),
+        _box_bounds("front", -11.5, 0.5, -13.0, 13.0, -2.5, 2.75),
+        _box_bounds("boss", -5.4, 32.5, -10.0, 10.0, 2.0, 5.5),
+    ],
+    "fp04_f2": [
+        _box_bounds("top", -24.4, 24.4, -12.5, 12.5, 18.5, 26.0),
+        _box_bounds("arm_l", -24.4, -19.8, -12.5, 12.5, 0.0, 19.5),
+        _box_bounds("arm_r", 19.8, 24.4, -12.5, 12.5, 0.0, 19.5),
+        _box_bounds("fil_l", -20.5, -17.0, -12.5, 12.5, 15.5, 19.5),
+        _box_bounds("fil_r", 17.0, 20.5, -12.5, 12.5, 15.5, 19.5),
+        _cyl_x("tip_l", 11.5, -24.4, -20.0, y=0.0, z=0.0),
+        _cyl_x("tip_r", 11.5, 20.0, 24.4, y=0.0, z=0.0),
+    ],
+    "fp04_f9": [
+        _box_bounds("vert", -4.2, 0.0, -12.0, 12.0, -30.0, 0.0),
+        _box_bounds("horiz", -24.0, -3.5, -12.0, 12.0, -4.2, 0.0),
+        (
+            "gusset",
+            "box",
+            np.array([-6.23, 0.0, -6.23], dtype=np.float64) * 1e-3,
+            _FP04_F9_GUSSET_R,
+            np.array([6.5, 12.0, 3.4], dtype=np.float64) * 1e-3,
+        ),
+    ],
+    "fp04_f3": [_box_bounds("", -12.5, 12.5, 0.0, 9.0, -19.0, 19.0)],
+    "fp04_f53": [_box_bounds("", -11.2, 11.2, -8.2, 0.0, -16.0, 16.0)],
+}
+
+
+def compute_real_density_scales(parts: dict[str, dict]) -> dict[str, float]:
+    """Per-part density scale factors (relative to SolidWorks' 1.000 g/cm^3 default).
+
+    Sources:
+      - ROBOTIS e-Manual: Dynamixel AX-12A total mass = 54.6 g
+        (front/rear cases & horn at PC-ABS 1.15 g/cm^3; remainder in main motor/gearbox body ax_12a_01)
+      - ROBOTIS Bioloid FP04-F2/F3/F9/F53 & BPF-BU/WA: high-strength engineering plastic (PC-ABS, 1.15 g/cm^3)
+      - Custom links & base (tubo15cm, basetubo, base1): Aluminum 6061-T6 (2.70 g/cm^3)
+    """
+    m_by_safe = {p["safe"]: p["mass"] for p in parts.values()}
+    m_ax_shells = 1.15 * (m_by_safe["ax_12a_02"] + m_by_safe["ax_12a_03"] + m_by_safe["ax_12a_04"])
+    ax01_scale = (0.0546 - m_ax_shells) / m_by_safe["ax_12a_01"]
+    return {
+        "ax_12a_01": ax01_scale,
+        "ax_12a_02": 1.15,
+        "ax_12a_03": 1.15,
+        "ax_12a_04": 1.15,
+        "fp04_f2": 1.15,
+        "fp04_f3": 1.15,
+        "fp04_f9": 1.15,
+        "fp04_f53": 1.15,
+        "bpf_bu": 1.15,
+        "bpf_wa": 1.15,
+        "tubo15cm": 2.70,
+        "basetubo": 2.70,
+        "base1": 2.70,
+    }
+
+
 def build():
     rt = parse_datafile_rigid_transforms(DATAFILE_PATH)
     parts, top = parse_xml_parts_and_instances(XML_PATH)
@@ -301,13 +420,13 @@ def build():
     lines.append("")
     lines.append("  <default>")
     lines.append('    <default class="serial_3dof_robot">')
-    lines.append('      <joint type="hinge" axis="0 0 1" damping="0" armature="0"/>')
+    lines.append('      <joint type="hinge" axis="0 0 1" damping="0" armature="0" solreflimit="0.005 1"/>')
     lines.append('      <default class="visual">')
     lines.append('        <geom group="2" type="mesh" contype="0" conaffinity="0" density="0" mass="0"/>')
     lines.append("      </default>")
     lines.append('      <default class="collision">')
     lines.append(
-        '        <geom group="3" type="mesh" contype="1" conaffinity="1" condim="4"'
+        '        <geom group="3" contype="1" conaffinity="1" condim="4"'
         ' friction="0.8 0.02 0.005" solref="0.005 1" solimp="0.95 0.99 0.001"'
         ' rgba="0.20 0.75 0.35 0.45"/>'
     )
@@ -316,7 +435,7 @@ def build():
     lines.append("  </default>")
     lines.append("")
     lines.append("  <asset>")
-    lines.append('    <material name="dynamixel_body" rgba="0.20 0.21 0.23 1" metallic="0.1" roughness="0.55"/>')
+    lines.append('    <material name="dynamixel_body" rgba="0.20 0.21 0.23 1" metallic="0.0" roughness="0.55"/>')
     lines.append('    <material name="dynamixel_horn" rgba="0.72 0.74 0.76 1" metallic="0.25" roughness="0.45"/>')
     lines.append('    <material name="bracket_metal" rgba="0.72 0.76 0.86 1" metallic="0.35" roughness="0.38"/>')
     lines.append('    <material name="aluminum_tube" rgba="0.62 0.66 0.74 1" metallic="0.55" roughness="0.32"/>')
@@ -324,7 +443,6 @@ def build():
     for p in sorted(parts.values(), key=lambda x: x["safe"]):
         s = p["safe"]
         lines.append(f'    <mesh name="{s}_vis" file="{s}.obj"/>')
-        lines.append(f'    <mesh name="{s}_col" file="{s}.obj" maxhullvert="64"/>')
     lines.append("  </asset>")
     lines.append("")
 
@@ -342,10 +460,17 @@ def build():
                 f'{indent}<geom name="{gname}_vis" class="visual" mesh="{psafe}_vis"'
                 f' material="{mat}" pos="{pos}" quat="{quat}"/>'
             )
-            lines.append(
-                f'{indent}<geom name="{gname}_col" class="collision" mesh="{psafe}_col"'
-                f' pos="{pos}" quat="{quat}" rgba="{bd["col_rgba"]}"/>'
-            )
+            R_part = T_part[:3, :3]
+            t_part = T_part[:3, 3]
+            for suffix, gtype, p_loc, R_loc, sz in PART_COLLISION_PRIMITIVES[psafe]:
+                col_name = f"{gname}_{suffix}_col" if suffix else f"{gname}_col"
+                p_body = t_part + R_part @ p_loc
+                q_body = R_to_mj_quat(R_part @ R_loc)
+                lines.append(
+                    f'{indent}<geom name="{col_name}" class="collision" type="{gtype}"'
+                    f' size="{fmt_vec(sz)}" pos="{fmt_vec(p_body)}" quat="{fmt_vec(q_body)}"'
+                    f' rgba="{bd["col_rgba"]}"/>'
+                )
 
     lines.append("  <worldbody>")
     lines.append('    <body name="serial_3dof_robot" childclass="serial_3dof_robot">')
@@ -396,9 +521,9 @@ def build():
     lines.append("")
     lines.append("  <actuator>")
     lines.append('    <!-- Dynamixel AX-12A stall torque ~1.5 N*m -->')
-    lines.append('    <motor name="motor_joint1" joint="joint1" gear="1" ctrllimited="true" ctrlrange="-1.5 1.5"/>')
-    lines.append('    <motor name="motor_joint2" joint="joint2" gear="1" ctrllimited="true" ctrlrange="-1.5 1.5"/>')
-    lines.append('    <motor name="motor_joint3" joint="joint3" gear="1" ctrllimited="true" ctrlrange="-1.5 1.5"/>')
+    lines.append('    <motor name="motor_joint1" joint="joint1" gear="1" ctrllimited="true" ctrlrange="-1.5 1.5" forcelimited="true" forcerange="-1.5 1.5"/>')
+    lines.append('    <motor name="motor_joint2" joint="joint2" gear="1" ctrllimited="true" ctrlrange="-1.5 1.5" forcelimited="true" forcerange="-1.5 1.5"/>')
+    lines.append('    <motor name="motor_joint3" joint="joint3" gear="1" ctrllimited="true" ctrlrange="-1.5 1.5" forcelimited="true" forcerange="-1.5 1.5"/>')
     lines.append("  </actuator>")
     lines.append("")
     lines.append("  <sensor>")
@@ -469,8 +594,17 @@ def build():
     for line in lines:
         if line == '<mujoco model="serial_3dof_robot">':
             ax_lines.append('<mujoco model="serial_3dof_robot_ax12a">')
+        elif line == '    <default class="serial_3dof_robot">':
+            ax_lines.append('    <default class="serial_3dof_robot_ax12a">')
+        elif line == '    <body name="serial_3dof_robot" childclass="serial_3dof_robot">':
+            ax_lines.append('    <body name="serial_3dof_robot_ax12a" childclass="serial_3dof_robot_ax12a">')
+        elif 'body1="serial_3dof_robot"' in line:
+            ax_lines.append(line.replace('body1="serial_3dof_robot"', 'body1="serial_3dof_robot_ax12a"'))
         elif 'damping="0" armature="0"' in line:
-            ax_lines.append('      <joint type="hinge" axis="0 0 1" damping="0.24" armature="0.003" frictionloss="0.03"/>')
+            ax_lines.append(
+                '      <joint type="hinge" axis="0 0 1" damping="0.24" armature="0.003"'
+                ' frictionloss="0.03" solreflimit="0.005 1" solreffriction="0.004 1"/>'
+            )
         elif '<joint name="joint1"' in line:
             ax_lines.append('        <joint name="joint1" axis="0 0 1" range="-2.6179939 2.6179939"/>')
         elif '<motor name="motor_joint1"' in line:
@@ -494,6 +628,15 @@ def build():
             ax_lines.append('    <actuatorfrc name="tau2" actuator="pos_joint2"/>')
         elif 'actuator="motor_joint3"' in line:
             ax_lines.append('    <actuatorfrc name="tau3" actuator="pos_joint3"/>')
+        elif '<key name="upright"' in line:
+            ax_lines.append('    <key name="upright" qpos="0 0 0" ctrl="0 0 0"/>')
+        elif '<key name="elbow_90"' in line:
+            ax_lines.append('    <key name="elbow_90" qpos="0 0 -1.5707963268" ctrl="0 0 -1.5707963268"/>')
+        elif '<key name="cad_assembly"' in line:
+            ax_lines.append(
+                '    <key name="cad_assembly" qpos="0.01211714 0.00780357 1.08561127"'
+                ' ctrl="0.01211714 0.00780357 1.08561127"/>'
+            )
         elif "<!-- Dynamixel AX-12A stall torque" in line:
             ax_lines.append("    <!-- Dynamixel AX-12A Joint Mode position servos (12V: 1.5 N*m stall, ~59 RPM max) -->")
         else:
@@ -509,6 +652,83 @@ def build():
     ax_scene_path = OUT_DIR / "scene_ax12a.xml"
     ax_scene_path.write_text(ax_scene_xml, encoding="utf-8")
     print(f"Wrote {ax_scene_path}")
+
+    # Build real-mass AX-12A variant (model_ax12a_real.xml + scene_ax12a_real.xml)
+    # Uses official ROBOTIS e-Manual AX-12A mass (54.6 g), PC-ABS (1.15 g/cm^3) for FP04/BPF parts,
+    # and Aluminum 6061-T6 (2.70 g/cm^3) for tubo15cm, basetubo, and base1.
+    real_scales = compute_real_density_scales(parts)
+    real_body_inertials: dict[str, str] = {}
+    print("\nReal-mass variant (ROBOTIS AX-12A 54.6 g + PC-ABS 1.15 + Al-6061 2.70):")
+    real_total_mass = 0.0
+    for bname, T_body_asm, leaves, _ in bodies_spec:
+        part_entries = []
+        for _, euid, T_asm_part in leaves:
+            p = parts[euid]
+            sc = real_scales[p["safe"]]
+            p_scaled = {
+                **p,
+                "mass": p["mass"] * sc,
+                "I": p["I"] * sc,
+            }
+            part_entries.append((T_body_asm @ T_asm_part, p_scaled))
+        mass, com, iquat, diag = combine_inertials(part_entries)
+        real_total_mass += mass
+        real_body_inertials[bname] = (
+            f'<inertial pos="{fmt_vec(com)}" quat="{fmt_vec(iquat)}"'
+            f' mass="{mass:.10g}" diaginertia="{fmt_vec(diag, 10)}"/>'
+        )
+        print(
+            f"  Body {bname:18s}: mass={mass*1000:6.2f} g, "
+            f"com={np.round(com, 5)}, diagI={np.round(diag*1e6, 3)}e-6 kg*m^2"
+        )
+    print(f"  Total real robot mass: {real_total_mass*1000:.2f} g ({real_total_mass:.5f} kg)")
+
+    ax_real_lines = []
+    current_body: str | None = None
+    for line in ax_lines:
+        if line == '<mujoco model="serial_3dof_robot_ax12a">':
+            ax_real_lines.append('<mujoco model="serial_3dof_robot_ax12a_real">')
+            ax_real_lines.append(
+                "  <!-- Real-mass hardware variant: ROBOTIS AX-12A = 54.6 g (e-Manual),"
+                " FP04/BPF = PC-ABS (1.15 g/cm^3), tubes/base = Al 6061-T6 (2.70 g/cm^3) -->"
+            )
+            continue
+        if line == '    <default class="serial_3dof_robot_ax12a">':
+            ax_real_lines.append('    <default class="serial_3dof_robot_ax12a_real">')
+            continue
+        if line == '    <body name="serial_3dof_robot_ax12a" childclass="serial_3dof_robot_ax12a">':
+            current_body = "serial_3dof_robot"
+            ax_real_lines.append(
+                '    <body name="serial_3dof_robot_ax12a_real" childclass="serial_3dof_robot_ax12a_real">'
+            )
+            continue
+        if '<body name="link1"' in line:
+            current_body = "link1"
+        elif '<body name="link2"' in line:
+            current_body = "link2"
+        elif '<body name="link3"' in line:
+            current_body = "link3"
+
+        if "<inertial " in line and current_body in real_body_inertials:
+            indent = line[: len(line) - len(line.lstrip())]
+            ax_real_lines.append(f"{indent}{real_body_inertials[current_body]}")
+        elif 'body1="serial_3dof_robot_ax12a"' in line:
+            ax_real_lines.append(
+                line.replace('body1="serial_3dof_robot_ax12a"', 'body1="serial_3dof_robot_ax12a_real"')
+            )
+        else:
+            ax_real_lines.append(line)
+
+    ax_real_model_path = OUT_DIR / "model_ax12a_real.xml"
+    ax_real_model_path.write_text("\n".join(ax_real_lines), encoding="utf-8")
+    print(f"Wrote {ax_real_model_path}")
+
+    ax_real_scene_xml = scene_xml.replace(
+        'model="serial_3dof_robot_scene"', 'model="serial_3dof_robot_ax12a_real_scene"'
+    ).replace('<include file="model.xml"/>', '<include file="model_ax12a_real.xml"/>')
+    ax_real_scene_path = OUT_DIR / "scene_ax12a_real.xml"
+    ax_real_scene_path.write_text(ax_real_scene_xml, encoding="utf-8")
+    print(f"Wrote {ax_real_scene_path}")
 
 
 if __name__ == "__main__":

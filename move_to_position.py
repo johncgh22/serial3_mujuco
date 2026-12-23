@@ -3,11 +3,11 @@
 
 Supports two target types:
   1. Joint-space vector [q1, q2, q3] (like MATLAB's homeConfiguration -> target config):
-       ~/.venvs/mujoco/bin/python move_to_position.py --home 0 0 0 --target 1.0 -0.6 0.8
-       ~/.venvs/mujoco/bin/python move_to_position.py --deg --home 0 0 0 --target 45 -30 60
+       python move_to_position.py --home 0 0 0 --target 1.0 -0.6 0.8
+       python move_to_position.py --deg --home 0 0 0 --target 45 -30 60
 
-  2. Cartesian end-effector position [x, y, z] in meters (solved via MuJoCo Jacobian IK):
-       ~/.venvs/mujoco/bin/python move_to_position.py --home 0 0 0 --xyz 0.20 0.15 0.30
+  2. Cartesian end-effector position [x, y, z] in meters (solved via collision-free MuJoCo Jacobian IK):
+       python move_to_position.py --home 0 0 0 --xyz 0.20 0.15 0.30
 
 Add `--headless` to run without the 3D viewer and save a plot to renders/move_to_position.png.
 """
@@ -34,6 +34,24 @@ def minimum_jerk_interp(q_start: np.ndarray, q_goal: np.ndarray, t: float, durat
     return q_start + blend * (q_goal - q_start)
 
 
+def _count_path_contacts(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    q_start: np.ndarray,
+    q_goal: np.ndarray,
+    n_samples: int = 25,
+) -> int:
+    """Count colliding waypoints along the minimum-jerk joint path from q_start to q_goal."""
+    n_hit = 0
+    for s in np.linspace(0.0, 1.0, n_samples):
+        data.qpos[:] = minimum_jerk_interp(q_start, q_goal, float(s), 1.0)
+        mujoco.mj_fwdPosition(model, data)
+        mujoco.mj_collision(model, data)
+        if data.ncon > 0:
+            n_hit += 1
+    return n_hit
+
+
 def solve_ik_xyz(
     model: mujoco.MjModel,
     target_xyz: np.ndarray,
@@ -41,38 +59,57 @@ def solve_ik_xyz(
     max_iters: int = 300,
     tol: float = 1e-4,
     damping: float = 1e-3,
-) -> tuple[np.ndarray, float]:
-    """Damped least-squares inverse kinematics for the 3-DOF end_effector site."""
+    check_path: bool = True,
+) -> tuple[np.ndarray, float, bool]:
+    """Collision-free damped least-squares IK for the 3-DOF end_effector site.
+
+    Evaluates all elbow-up / elbow-down and yaw / opposite-yaw seed branches,
+    checking MuJoCo geometry contacts (floor and self-collision) at the target
+    configuration and along the minimum-jerk path from ``q_init``.
+
+    Returns:
+        (q_best, err_m, is_collision_free)
+    """
     data = mujoco.MjData(model)
     ee_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, "end_effector")
     q_min = model.jnt_range[:, 0]
     q_max = model.jnt_range[:, 1]
+    q_init_clipped = np.clip(q_init, q_min, q_max)
 
-    # Try starting from q_init plus a few non-singular seeds (upright [0,0,0] is singular!)
+    # Wrapped yaw and opposite yaw in [-pi, pi] plus elbow-up / elbow-down seeds
+    # (upright [0, 0, 0] is singular, so diverse non-singular seeds are essential)
+    yaw = float(np.arctan2(target_xyz[1], target_xyz[0]))
+    yaw_opp = float(np.arctan2(-target_xyz[1], -target_xyz[0]))
     seeds = [
-        q_init.copy(),
-        np.array([np.arctan2(target_xyz[1], target_xyz[0]), -0.4, -0.4]),
-        np.array([np.arctan2(target_xyz[1], target_xyz[0]), 0.4, 0.4]),
-        np.array([np.arctan2(target_xyz[1], target_xyz[0]) + np.pi, -0.4, 0.4]),
+        q_init_clipped.copy(),
+        np.array([yaw, 0.4, 0.8]),       # elbow-up (+yaw)
+        np.array([yaw, 0.9, -0.8]),      # elbow-down (+yaw)
+        np.array([yaw, -0.4, -0.8]),     # elbow-up (-pitch)
+        np.array([yaw, -0.9, 0.8]),      # elbow-down (-pitch)
+        np.array([yaw_opp, 0.4, 0.8]),   # elbow-up (opposite yaw)
+        np.array([yaw_opp, 0.9, -0.8]),  # elbow-down (opposite yaw)
+        np.array([yaw_opp, -0.4, -0.8]),
+        np.array([yaw_opp, -0.9, 0.8]),
     ]
 
-    best_q = q_init.copy()
-    best_err = float("inf")
     jacp = np.zeros((3, model.nv))
     jacr = np.zeros((3, model.nv))
+    candidates: list[tuple[np.ndarray, float, int, int, float]] = []
 
     for seed in seeds:
         q = np.clip(seed, q_min, q_max)
+        q_seed_best = q.copy()
+        err_seed_best = float("inf")
         for _ in range(max_iters):
             data.qpos[:] = q
             mujoco.mj_fwdPosition(model, data)
             err_vec = target_xyz - data.site_xpos[ee_id]
             err = float(np.linalg.norm(err_vec))
-            if err < best_err:
-                best_err = err
-                best_q = q.copy()
+            if err < err_seed_best:
+                err_seed_best = err
+                q_seed_best = q.copy()
             if err < tol:
-                return best_q, best_err
+                break
             mujoco.mj_jacSite(model, data, jacp, jacr, ee_id)
             # Damped pseudoinverse: dq = J^T (J J^T + lambda^2 I)^-1 e
             A = jacp @ jacp.T + (damping**2) * np.eye(3)
@@ -83,7 +120,34 @@ def solve_ik_xyz(
                 dq *= 0.2 / step_norm
             q = np.clip(q + dq, q_min, q_max)
 
-    return best_q, best_err
+        # Evaluate target contacts and (optionally) path contacts
+        data.qpos[:] = q_seed_best
+        mujoco.mj_fwdPosition(model, data)
+        mujoco.mj_collision(model, data)
+        ncon_target = int(data.ncon)
+        ncon_path = (
+            _count_path_contacts(model, data, q_init_clipped, q_seed_best)
+            if (check_path and ncon_target == 0 and err_seed_best < max(tol * 10.0, 5e-3))
+            else ncon_target
+        )
+        joint_dist = float(np.linalg.norm(q_seed_best - q_init_clipped))
+        candidates.append((q_seed_best, err_seed_best, ncon_target, ncon_path, joint_dist))
+
+    # Selection hierarchy:
+    #   1. Converged within tol, target collision-free, path collision-free -> shortest joint motion
+    #   2. Converged within tol, target collision-free -> fewest path contacts, then shortest motion
+    #   3. Fallback: lowest position residual, preferring collision-free targets
+    converged_free = [c for c in candidates if c[1] <= tol and c[2] == 0]
+    if converged_free:
+        path_free = [c for c in converged_free if c[3] == 0]
+        if path_free:
+            best = min(path_free, key=lambda c: (c[4], c[1]))
+            return best[0], best[1], True
+        best = min(converged_free, key=lambda c: (c[3], c[4], c[1]))
+        return best[0], best[1], (best[3] == 0)
+
+    best = min(candidates, key=lambda c: (c[1] > 5e-3, c[2] > 0, c[1], c[4]))
+    return best[0], best[1], (best[2] == 0 and best[3] == 0)
 
 
 def run_move(
@@ -203,10 +267,16 @@ def main():
     else:
         model = mujoco.MjModel.from_xml_path(str(SCENE_AX12A_XML))
         xyz = np.array(args.xyz, dtype=np.float64)
-        q_target, ik_err = solve_ik_xyz(model, xyz, q_home)
-        print(f"IK for xyz={xyz} m -> q={np.round(q_target, 4)} rad (residual={ik_err*1000:.2f} mm)")
+        q_target, ik_err, collision_free = solve_ik_xyz(model, xyz, q_home)
+        status = "collision-free" if collision_free else "COLLISION WARNING"
+        print(
+            f"IK for xyz={xyz} m -> q={np.round(q_target, 4)} rad "
+            f"(residual={ik_err*1000:.2f} mm, {status})"
+        )
         if ik_err > 0.005:
             print("Warning: target may be outside the robot's reachable workspace or joint limits.")
+        if not collision_free:
+            print("Warning: no collision-free IK branch found for this target (floor or link contact).")
 
     run_move(q_home, q_target, duration=args.duration, headless=args.headless)
 
